@@ -63,6 +63,20 @@ CHECKS
 Note the last block: the brief reports on the watchdogs themselves, not just
 what they watch.
 
+## Run it first (no account, 30 seconds)
+
+```sh
+python3 demo/watchdog_demo.py
+```
+
+A dependency-free simulation of exactly that night: the 03:12 routine
+failure held for the brief, the same failure repeated after a restart
+without a second notice, the 03:40 urgent escalation sent once, stale
+and malformed readings marked unavailable (never ok), and a check that
+quietly stopped succeeding showing up overdue in the 07:00 brief.
+Synthetic data only; see [`demo/README.md`](demo/README.md) for what it
+does and does not prove.
+
 ## Quickstart
 
 1. Pick **one** read-only check (a sensor, an inbox, a service status).
