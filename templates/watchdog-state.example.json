@@ -1,0 +1,39 @@
+{
+    "alerting": {
+        "held_for_brief": [
+            {
+                "at": "2026-01-14T03:12:00-07:00",
+                "summary": "Sensor offline; last good reading 41%. No corroborating risk.",
+                "transition": "ok->degraded"
+            }
+        ],
+        "last_alert_at": null,
+        "last_alert_transition": null,
+        "quiet_hours": {
+            "end": "07:00",
+            "start": "21:30",
+            "timezone": "America/Edmonton"
+        }
+    },
+    "check_id": "basement-humidity",
+    "description": "Basement humidity sensor reporting + range check",
+    "expected_interval_minutes": 30,
+    "freshness_budget_minutes": 60,
+    "last_run_at": "2026-01-14T07:00:00-07:00",
+    "last_success_at": "2026-01-14T03:12:00-07:00",
+    "last_value": {
+        "humidity_pct": 41,
+        "observed_at": "2026-01-14T03:12:00-07:00",
+        "stale": true
+    },
+    "notes": "Report-only check. Read-only sensor API token, scoped to this device.",
+    "previous_state": "ok",
+    "state": "degraded",
+    "state_since": "2026-01-14T03:12:00-07:00",
+    "thresholds": {
+        "reasoning": "Sustained >60% risks mould in finished basements; >75% with a rising trend means active water. Set 2025-11-02; revise if summer baseline proves higher.",
+        "set_on": "2025-11-02",
+        "urgent_above_pct": 75,
+        "warn_above_pct": 60
+    }
+}
