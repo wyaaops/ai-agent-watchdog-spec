@@ -12,9 +12,10 @@ four rules working:
   2. One alert/transition — the same failure at 03:20 does not re-alert,
      even after a simulated restart that reloads state from disk.
   3. Urgent escalation   — a 03:40 freeze risk breaks quiet hours once.
-  4. Fail visible        — stale and malformed readings become
-     "unavailable" (never "ok"), and a check that stopped succeeding
-     shows up as overdue in the 07:00 brief.
+  4. Fail visible        — stale, malformed, boolean-valued and
+     future-dated readings are rejected (never "ok"); a check past
+     its interval is overdue, past 2x its interval is failing, and
+     a daytime degraded transition queues for the brief.
 
 State is written to watchdog-state.json next to this script (atomic
 replace, one writer). Delete it and re-run: output is deterministic.
@@ -23,6 +24,7 @@ and it never controls a device.
 """
 
 import json
+import math
 import os
 import sys
 from datetime import datetime, timedelta
@@ -70,7 +72,8 @@ def record(state, check_id):
         "state": "unknown",
         "since": None,
         "last_attempt_at": None,
-        "last_success_at": None,       # last valid, fresh observation
+        "last_success_at": None,       # advanced only by a valid, fresh observation
+        "last_observed_at": None,      # observation time, kept separately
         "last_good_value": None,
         "expected_interval_hours": 1,
     })
@@ -94,6 +97,12 @@ def transition(state, check_id, new_state, when, detail, urgent=False):
     if urgent:
         state["sent_notices"].append(notice)
         return f"{when:%H:%M}  URGENT, escalated now: {detail}"
+    # SPEC matrix: degraded/failing queue for the brief at any hour;
+    # only warn/recovery alert once outside quiet hours.
+    if new_state in ("degraded", "failing", "unavailable"):
+        state["pending_notices"].append(notice)
+        where = "held for the brief" if in_quiet_hours(when) else "queued for the brief (daytime)"
+        return f"{when:%H:%M}  routine, {where}: {detail}"
     if in_quiet_hours(when):
         state["pending_notices"].append(notice)
         return f"{when:%H:%M}  routine, held for the brief: {detail}"
@@ -110,8 +119,14 @@ def observe(state, check_id, when, reading):
         lines.append(transition(state, check_id, "degraded", when,
                                 f"{check_id} stopped reporting "
                                 f"(last good value {rec['last_good_value']})"))
-    elif not isinstance(reading.get("value"), (int, float)) or "observed_at" not in reading:
-        # Malformed: reject it. Last good value keeps its old timestamp.
+    elif (not isinstance(reading, dict)
+          or isinstance(reading.get("value"), bool)
+          or not isinstance(reading.get("value"), (int, float))
+          or not math.isfinite(reading["value"])
+          or not isinstance(reading.get("observed_at"), datetime)
+          or reading["observed_at"] > when):
+        # Malformed / boolean / non-finite / bad or future timestamp:
+        # reject it. Last good value and last success stay untouched.
         line = transition(state, check_id, "unavailable", when,
                           f"{check_id} sent a malformed reading; rejected, "
                           f"last good value {rec['last_good_value']} kept")
@@ -126,6 +141,7 @@ def observe(state, check_id, when, reading):
                                 f"last success unchanged"))
     else:
         rec["last_success_at"] = when.isoformat()
+        rec["last_observed_at"] = reading["observed_at"].isoformat()
         rec["last_good_value"] = reading["value"]
         if reading.get("urgent"):
             lines.append(transition(state, check_id, "urgent", when,
@@ -153,7 +169,12 @@ def render_brief(state, when):
                        f"Treat coverage as absent.")
             continue
         age_h = (when - datetime.fromisoformat(last)).total_seconds() / 3600
-        if age_h > rec["expected_interval_hours"]:
+        if age_h > 2 * rec["expected_interval_hours"]:
+            out.append(f"• FAILING: {check_id} last succeeded {age_h:.0f}h ago "
+                       f"at {last[11:16]} "
+                       f"(expected every {rec['expected_interval_hours']}h; "
+                       f">2x interval). Silence is not success.")
+        elif age_h > rec["expected_interval_hours"]:
             out.append(f"• OVERDUE: {check_id} last succeeded {age_h:.0f}h ago "
                        f"at {last[11:16]} "
                        f"(expected every {rec['expected_interval_hours']}h). "
@@ -224,8 +245,26 @@ def main():
     assert len(state["sent_notices"]) == 1, state["sent_notices"]  # urgent only
     assert state["checks"]["humidity-sensor"]["last_good_value"] == 41
     assert state["checks"]["humidity-sensor"]["last_success_at"].endswith("21:45:00")
+    # Validation probes: none of these may advance last_success_at or
+    # become ok (boolean, future timestamp, malformed timestamp, NaN).
+    probe = fresh_state()
+    observe(probe, "probe", at(20, 12, 0), {"value": 41, "observed_at": at(20, 12, 0)})
+    for bad in ({"value": True, "observed_at": at(20, 12, 30)},
+                {"value": 41, "observed_at": at(20, 18, 30)},
+                {"value": 41, "observed_at": "not-a-timestamp"},
+                {"value": float("nan"), "observed_at": at(20, 12, 30)}):
+        observe(probe, "probe", at(20, 12, 30), bad)
+        assert probe["checks"]["probe"]["state"] == "unavailable"
+        assert probe["checks"]["probe"]["last_success_at"].endswith("12:00:00")
+    # Daytime degraded queues for the brief; it is not sent immediately.
+    day = fresh_state()
+    observe(day, "day-check", at(20, 12, 0), {"value": 1, "observed_at": at(20, 12, 0)})
+    lines = observe(day, "day-check", at(20, 12, 30), None)
+    assert day["pending_notices"] and not day["sent_notices"], day
+    assert "queued for the brief (daytime)" in lines[0], lines
     print("Self-checks passed: held once per transition, urgent sent once, "
-          "stale/malformed never became ok.")
+          "stale/malformed/boolean/future never became ok, daytime "
+          "degraded queued, overdue vs failing labelled separately.")
     return 0
 
 

@@ -20,7 +20,7 @@ would do:
 | 05:00 | Reading observed 03:00 but only received at 05:00 (arrived stale) | **Unavailable**, not ok — stale data is not a successful check; last success stays 21:45 |
 | 06:30 | Malformed reading (`"banana"`) | Rejected; last good value keeps its old timestamp |
 | 06:45 | Temp still urgent | Fresh success recorded, **no re-escalation** |
-| 07:00 | Morning brief renders from state | Held items, the escalation, and an **overdue** backup check that quietly stopped succeeding 26h ago |
+| 07:00 | Morning brief renders from state | Held items, the escalation, an **overdue** backup check (26h on a 24h interval — overdue, not yet failing) and a **failing** humidity check (9h on a 1h interval, >2x) |
 
 Expected output:
 
@@ -44,12 +44,17 @@ OVERNIGHT
 
 CHECKS
 • OVERDUE: backup-job last succeeded 26h ago at 05:00 (expected every 24h). Silence is not success.
-• OVERDUE: humidity-sensor last succeeded 9h ago at 21:45 (expected every 1h). Silence is not success.
+• FAILING: humidity-sensor last succeeded 9h ago at 21:45 (expected every 1h; >2x interval). Silence is not success.
 • indoor-temp: urgent, last success 06:45.
 
 State written to demo/watchdog-state.json
-Self-checks passed: held once per transition, urgent sent once, stale/malformed never became ok.
+Self-checks passed: held once per transition, urgent sent once, stale/malformed/boolean/future never became ok, daytime degraded queued, overdue vs failing labelled separately.
 ```
+
+Validation rejects boolean, non-finite, malformed-timestamp and
+future-dated readings without advancing `last_success_at` (built-in
+probes assert this). A daytime `degraded` transition queues for the
+brief rather than sending immediately, per the SPEC matrix.
 
 State is written to `watchdog-state.json` beside the script (atomic
 replace, one writer) so you can inspect exactly what was persisted.
