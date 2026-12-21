@@ -3,12 +3,12 @@
         "held_for_brief": [
             {
                 "at": "2026-01-14T03:12:00-05:00",
-                "summary": "Sensor offline; last good reading 41%. No corroborating risk.",
+                "summary": "First missed reading; last measured 41% at 02:42 (stale). Current humidity unknown. No corroborating risk.",
                 "transition": "ok->degraded"
             },
             {
-                "at": "2026-01-14T05:12:00-05:00",
-                "summary": "No successful check for 2h (2x freshness budget); now failing.",
+                "at": "2026-01-14T04:12:00-05:00",
+                "summary": "90 minutes without success (>2x 30m interval, >60m freshness budget); now failing.",
                 "transition": "degraded->failing"
             }
         ],
@@ -24,17 +24,17 @@
     "description": "Basement humidity sensor reporting + range check",
     "expected_interval_minutes": 30,
     "freshness_budget_minutes": 60,
-    "last_run_at": "2026-01-14T07:00:00-05:00",
-    "last_success_at": "2026-01-14T03:12:00-05:00",
+    "last_run_at": "2026-01-14T06:42:00-05:00",
+    "last_success_at": "2026-01-14T02:42:00-05:00",
     "last_value": {
         "humidity_pct": 41,
-        "observed_at": "2026-01-14T03:12:00-05:00",
+        "observed_at": "2026-01-14T02:42:00-05:00",
         "stale": true
     },
     "notes": "Report-only check. Read-only sensor API token, scoped to this device.",
     "previous_state": "degraded",
     "state": "failing",
-    "state_since": "2026-01-14T05:12:00-05:00",
+    "state_since": "2026-01-14T04:12:00-05:00",
     "thresholds": {
         "reasoning": "Sustained >60% risks mould in finished basements; >75% with a rising trend means active water. Set 2025-11-02; revise if summer baseline proves higher.",
         "set_on": "2025-11-02",
