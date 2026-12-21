@@ -6,7 +6,8 @@ Requires Python 3.9+ (standard library only).
 git clone https://github.com/wyaaops/ai-agent-watchdog-spec.git
 cd ai-agent-watchdog-spec
 python3 demo/watchdog_demo.py
-``` No signup, no network, no API key, no
+```
+No signup, no network, no API key, no
 real device. It replays fixture readings through the rules in
 [`../SPEC.md`](../SPEC.md) and prints what a watchdog following them
 would do:
