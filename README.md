@@ -58,7 +58,7 @@ OVERNIGHT
 
 CHECKS
 • OVERDUE: backup-job last succeeded 26h ago at 05:00 (expected every 24h). Silence is not success.
-• OVERDUE: humidity-sensor last succeeded 9h ago at 21:45 (expected every 1h). Silence is not success.
+• FAILING: humidity-sensor last succeeded 9h ago at 21:45 (expected every 1h; >2x interval). Silence is not success.
 • indoor-temp: urgent, last success 06:45.
 ```
 
@@ -77,9 +77,10 @@ python3 demo/watchdog_demo.py
 
 A dependency-free simulation of exactly that night: the 03:12 routine
 failure held for the brief, the same failure repeated after a restart
-without a second notice, the 03:40 urgent escalation sent once, stale
-and malformed readings marked unavailable (never ok), and a check that
-quietly stopped succeeding showing up overdue in the 07:00 brief.
+without a second notice, the 03:40 urgent escalation sent once, stale,
+malformed, boolean-valued and future-dated readings rejected (never ok),
+a check past its interval labelled overdue and one past 2x its interval
+labelled failing in the 07:00 brief.
 Synthetic data only; see [`demo/README.md`](demo/README.md) for what it
 does and does not prove.
 
@@ -90,9 +91,13 @@ does and does not prove.
 2. Give it a state file (see
    [`templates/watchdog-state.example.json`](templates/watchdog-state.example.json)):
    current state, since when, last successful check, last alert sent.
-3. Run it on a schedule. On each run: evaluate, compare to previous state,
-   alert **only on transition**, respect the overnight hold for routine
-   severities, always update `last_success_at` on a completed check.
+3. Run it on a schedule. On each run: record the attempt, evaluate,
+   compare to previous state, alert **only on transition**, and respect
+   the overnight hold for routine severities. Advance `last_success_at`
+   **only after a valid, fresh observation** — keep the observation time
+   (`observed_at`) separately. A completed fetch can return yesterday's
+   data: stale data is neither a success nor an all-clear. (A fresh
+   dangerous reading *is* a successful check of an urgent condition.)
 4. Render a morning brief from the state files (see
    [`templates/morning-brief.example.md`](templates/morning-brief.example.md)):
    what waited, what alerted, which checks are failing.
