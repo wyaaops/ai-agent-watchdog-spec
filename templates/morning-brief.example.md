@@ -20,9 +20,9 @@ the headline, never the other way around.
 
 **Checks**
 
-- 14 of 15 checks succeeded in the last 24h.
-- Failing: `inbox-triage` (last success 31h ago), `basement-humidity`
-  (last success 03:12, sensor offline).
+- 13 of 15 checks currently healthy (14 succeeded in the last 24h).
+- Currently failing: `inbox-triage` (31h), `basement-humidity`
+  (since 03:12).
 - All other checks within freshness budget.
 
 **Quiet otherwise.** Nothing else crossed a threshold overnight.

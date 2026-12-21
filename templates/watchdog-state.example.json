@@ -2,9 +2,14 @@
     "alerting": {
         "held_for_brief": [
             {
-                "at": "2026-01-14T03:12:00-07:00",
+                "at": "2026-01-14T03:12:00-05:00",
                 "summary": "Sensor offline; last good reading 41%. No corroborating risk.",
                 "transition": "ok->degraded"
+            },
+            {
+                "at": "2026-01-14T05:12:00-05:00",
+                "summary": "No successful check for 2h (2x freshness budget); now failing.",
+                "transition": "degraded->failing"
             }
         ],
         "last_alert_at": null,
@@ -12,24 +17,24 @@
         "quiet_hours": {
             "end": "07:00",
             "start": "21:30",
-            "timezone": "America/Edmonton"
+            "timezone": "America/New_York"
         }
     },
     "check_id": "basement-humidity",
     "description": "Basement humidity sensor reporting + range check",
     "expected_interval_minutes": 30,
     "freshness_budget_minutes": 60,
-    "last_run_at": "2026-01-14T07:00:00-07:00",
-    "last_success_at": "2026-01-14T03:12:00-07:00",
+    "last_run_at": "2026-01-14T07:00:00-05:00",
+    "last_success_at": "2026-01-14T03:12:00-05:00",
     "last_value": {
         "humidity_pct": 41,
-        "observed_at": "2026-01-14T03:12:00-07:00",
+        "observed_at": "2026-01-14T03:12:00-05:00",
         "stale": true
     },
     "notes": "Report-only check. Read-only sensor API token, scoped to this device.",
-    "previous_state": "ok",
-    "state": "degraded",
-    "state_since": "2026-01-14T03:12:00-07:00",
+    "previous_state": "degraded",
+    "state": "failing",
+    "state_since": "2026-01-14T05:12:00-05:00",
     "thresholds": {
         "reasoning": "Sustained >60% risks mould in finished basements; >75% with a rising trend means active water. Set 2025-11-02; revise if summer baseline proves higher.",
         "set_on": "2025-11-02",
