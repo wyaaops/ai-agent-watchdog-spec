@@ -1,0 +1,19 @@
+# Local state — never commit real watchdog state
+state/
+*.state.json
+!templates/*.example.json
+
+# Secrets
+.env
+*.key
+*.pem
+credentials*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Demo runtime state
+demo/watchdog-state.json
+demo/__pycache__/

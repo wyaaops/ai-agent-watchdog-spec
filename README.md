@@ -49,15 +49,17 @@ quiet hours. One alert, with the numbers and the trend.
 **07:00 — morning brief excerpt:**
 
 ```text
+MORNING BRIEF — Sun 07:00
+
 OVERNIGHT
-• Held: humidity sensor offline since 03:12 (last good reading 41%).
-  No corroborating risk. Check battery when home.
-• Escalated 03:40: indoor temp falling 1.8°C/hr, now 6.2°C.
-  Heating fault suspected. Acknowledged 03:44.
+• Held overnight 03:12: humidity-sensor stopped reporting (last good value 41) (now unavailable).
+• Also queued 05:00: humidity-sensor reading arrived stale (observed 03:00, received 05:00); state unknown, not ok, last success unchanged (still open).
+• Escalated 03:40: indoor temp falling 1.8C/hr, now 6.2C; heating fault suspected
+
 CHECKS
-• 14 of 15 checks succeeded in the last 24h.
-• FAILING: inbox-triage last succeeded 31h ago (expected: every 6h).
-  Treat inbox coverage as absent until fixed.
+• OVERDUE: backup-job last succeeded 26h ago at 05:00 (expected every 24h). Silence is not success.
+• OVERDUE: humidity-sensor last succeeded 9h ago at 21:45 (expected every 1h). Silence is not success.
+• indoor-temp: urgent, last success 06:45.
 ```
 
 Note the last block: the brief reports on the watchdogs themselves, not just
@@ -65,7 +67,11 @@ what they watch.
 
 ## Run it first (no account, 30 seconds)
 
+Requires Python 3.9+ (standard library only).
+
 ```sh
+git clone https://github.com/wyaaops/ai-agent-watchdog-spec.git
+cd ai-agent-watchdog-spec
 python3 demo/watchdog_demo.py
 ```
 
