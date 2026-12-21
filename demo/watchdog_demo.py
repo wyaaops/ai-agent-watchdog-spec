@@ -120,9 +120,10 @@ def observe(state, check_id, when, reading):
     elif when - reading["observed_at"] > STALE_AFTER:
         # A successful fetch of old data is not a successful check.
         lines.append(transition(state, check_id, "unavailable", when,
-                                f"{check_id} reading is stale "
-                                f"(observed {reading['observed_at']:%H:%M}); "
-                                f"state unknown, not ok"))
+                                f"{check_id} reading arrived stale "
+                                f"(observed {reading['observed_at']:%H:%M}, "
+                                f"received {when:%H:%M}); state unknown, not ok, "
+                                f"last success unchanged"))
     else:
         rec["last_success_at"] = when.isoformat()
         rec["last_good_value"] = reading["value"]
@@ -137,10 +138,11 @@ def observe(state, check_id, when, reading):
 
 def render_brief(state, when):
     out = [f"MORNING BRIEF — {when:%a %H:%M}", "", "OVERNIGHT"]
-    for n in state["pending_notices"]:
+    for i, n in enumerate(state["pending_notices"]):
         current = state["checks"][n["check"]]["state"]
         tag = "still open" if current == n["to"] else f"now {current}"
-        out.append(f"• Held {n['at'][11:16]}: {n['detail']} ({tag}).")
+        label = "Held overnight" if i == 0 else "Also queued"
+        out.append(f"• {label} {n['at'][11:16]}: {n['detail']} ({tag}).")
     for n in state["sent_notices"]:
         out.append(f"• Escalated {n['at'][11:16]}: {n['detail']}")
     out += ["", "CHECKS"]
@@ -153,6 +155,7 @@ def render_brief(state, when):
         age_h = (when - datetime.fromisoformat(last)).total_seconds() / 3600
         if age_h > rec["expected_interval_hours"]:
             out.append(f"• OVERDUE: {check_id} last succeeded {age_h:.0f}h ago "
+                       f"at {last[11:16]} "
                        f"(expected every {rec['expected_interval_hours']}h). "
                        f"Silence is not success.")
         else:
@@ -180,12 +183,17 @@ def main():
 
     # 03:12 routine failure -> held. 03:20 same failure -> no second notice.
     log += observe(state, "humidity-sensor", at(20, 3, 12), None)
-    log += observe(state, "humidity-sensor", at(20, 3, 20), None)
+    repeat = observe(state, "humidity-sensor", at(20, 3, 20), None)
+    log += repeat or ["03:20  same humidity-sensor failure again: "
+                      "no second notice (already degraded)"]
 
     # Simulated restart: state round-trips through disk, failure repeats.
     save(state)
     state = load()
-    log += observe(state, "humidity-sensor", at(20, 3, 25), None)
+    log.append("03:25  simulated restart: state reloaded from disk")
+    repeat = observe(state, "humidity-sensor", at(20, 3, 25), None)
+    log += repeat or ["03:25  same failure after restart: "
+                      "still no second notice (restart-safe)"]
 
     # 03:40 urgent freeze risk -> breaks quiet hours, once.
     log += observe(state, "indoor-temp", at(20, 3, 40),
@@ -208,7 +216,7 @@ def main():
     print("ONE SYNTHETIC NIGHT (quiet hours 21:30-07:00)\n")
     print("\n".join(log) if log else "(no transitions)")
     print("\n" + render_brief(state, at(20, 7, 0)))
-    print(f"\nState written to {STATE_PATH}")
+    print("\nState written to demo/watchdog-state.json")
 
     # Self-checks: the demo fails loudly if a rule regresses.
     held = [n for n in state["pending_notices"] if n["check"] == "humidity-sensor"]
