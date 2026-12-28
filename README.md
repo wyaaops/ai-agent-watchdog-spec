@@ -1,5 +1,7 @@
 # AI Agent Watchdog Spec — overnight hold, fail visible
 
+> **Free audit:** [15-minute watchdog checklist](CHECKLIST.md) - no signup.
+> 
 A small, tool-agnostic specification for AI-agent watchdogs: scheduled checks
 that monitor your home, inbox, and systems, hold routine alerts overnight,
 escalate what genuinely can't wait, and — critically — tell you when a check
