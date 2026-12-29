@@ -1,49 +1,40 @@
 # The 15-minute watchdog audit
 
-A free, no-signup audit for any scheduled AI-agent or home-monitoring check. Score one point for each "yes". Answer for the system as it runs today, not as you intend it to run.
+A free, no-signup checklist. Use it on any scheduled check, cron job, home sensor, backup, or AI-agent task. If you cannot answer a line, that line is your next fix.
 
 ## 1. Prove it ran
+- [ ] Every check records `last_attempt_at` separately from `last_success_at`.
+- [ ] `last_success_at` advances only after a fresh, valid observation — not after a fetch that returned stale, malformed, or future-dated data.
+- [ ] The observation time (`observed_at`) is stored separately from the fetch time.
+- [ ] A check past its expected interval is labelled overdue; past 2×, failing. Silence is never success.
 
-- [ ] 1. Does every check record when it last succeeded?
-- [ ] 2. Is the observation time stored separately from the fetch time, so stale data cannot masquerade as fresh?
-- [ ] 3. Does a check that misses its expected interval become visibly degraded or failed, rather than silently absent?
-- [ ] 4. Can you tell, from the state file alone, whether "no alerts" means "all clear" or "nothing ran"?
-
-## 2. Alert once on transition
-
-- [ ] 5. Do alerts fire on state changes (ok to warn, warn to urgent, urgent to recovered) rather than every cycle?
-- [ ] 6. Is the previous state persisted between runs, so a restart does not re-alert everything?
-- [ ] 7. Does each alert say what changed, the current value, and since when?
-- [ ] 8. Is there a recovery message, so you know when a condition clears without checking manually?
+## 2. Alert once, on transition
+- [ ] State is stored (`previous_state`, `state_since`) between runs.
+- [ ] You are notified when state changes — worse, recovered, or a different failure — not every cycle it stays broken.
+- [ ] Recovery sends one closing message, so flapping checks become visible over time.
+- [ ] Restarting the checker does not re-send an already-reported alert.
 
 ## 3. Decide what may wake you
-
-- [ ] 9. Are routine findings held overnight for a morning brief instead of waking you?
-- [ ] 10. Is the list of conditions allowed to break quiet hours written down and deliberately short?
-- [ ] 11. Does an urgent escalation require corroboration or a rate of change, not a single noisy reading?
-- [ ] 12. Have you tested the urgent path end to end, including that it reaches a human?
+- [ ] The urgent list is short, written down, and every entry passes: “waiting until morning changes the outcome.”
+- [ ] Non-urgent findings during quiet hours are held with a timestamp, not dropped.
+- [ ] Held items surface in the morning brief, including ones that recovered overnight.
+- [ ] Severity is decided by deterministic rules; an AI model may phrase the summary but never downgrade severity.
 
 ## 4. Make the brief judge absence
-
-- [ ] 13. Does the morning brief report on the watchdogs themselves, not only on what they watch?
-- [ ] 14. Does it list checks that failed, went stale, or never ran, by name?
-- [ ] 15. Does it show what was held overnight, with times, so held items are not lost?
-- [ ] 16. Would a missing brief itself be noticeable within one cycle?
+- [ ] Coverage comes first: “13 of 15 checks healthy; 14 succeeded in the last 24 hours.”
+- [ ] Stale/missing checks are named explicitly, with last success and expected interval.
+- [ ] Durations are shown (“failing since 03:12”), not just states.
+- [ ] State lives in plain files you can read, diff, and back up. The brief/dashboard is only a render.
 
 ## 5. Write the reasoning down
+- [ ] Every threshold carries why it was set and when.
+- [ ] Watchdogs are read-only: they report, they never control a device or move money.
+- [ ] No secrets, credentials, account numbers, or occupancy schedules in state files or briefs.
+- [ ] You have broken one check on purpose and watched the system report it.
 
-- [ ] 17. Does every threshold ship with the reasoning behind it?
-- [ ] 18. Are thresholds revised against real data, with the revision dated?
-- [ ] 19. Is it documented which checks are read-only, and that watchdogs report rather than control?
-- [ ] 20. Could someone else read the state files and spec and explain why last night did or did not wake you?
+**Scoring:** 18–20, trustworthy. 12–17, usable with known gaps. Under 12, silence currently means “unknown,” not “fine.”
 
-## Scoring
+Run the 30-second simulation in [`demo/`](demo/) to see the overnight-hold, dedup, stale-data, and overdue rules working together.
 
-- **17-20:** Trustworthy. Keep testing the urgent path and revising thresholds.
-- **12-16:** Working, with blind spots. Fix the lowest-scoring section first.
-- **7-11:** Noisy or silent in ways that erode trust. Start with section 1: prove it ran.
-- **0-6:** You have monitoring theatre. Pick one read-only check and rebuild it against [SPEC.md](SPEC.md) before adding more.
-
-## Disclosure
-
-I maintain this repository and I sell the larger build-it-yourself kit it is the free, open core of: [While You're Away](https://gum.co/u/nunxhexd). This checklist and the spec are free, with no signup. Start with the audit; buy nothing unless the full blueprint, templates, and failure lessons would save you real time.
+---
+*Disclosure: this checklist is the free core of [While You're Away](https://gum.co/u/nunxhexd), a build-it-yourself kit with the full blueprint, templates, setup checklist, and failure post-mortems. The sampler chapter is free; the checklist above needs no signup either way.*

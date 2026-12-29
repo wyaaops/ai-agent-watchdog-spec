@@ -1,7 +1,5 @@
 # AI Agent Watchdog Spec — overnight hold, fail visible
 
-> **Free audit:** [15-minute watchdog checklist](CHECKLIST.md) - no signup.
-> 
 A small, tool-agnostic specification for AI-agent watchdogs: scheduled checks
 that monitor your home, inbox, and systems, hold routine alerts overnight,
 escalate what genuinely can't wait, and — critically — tell you when a check
@@ -9,6 +7,10 @@ itself has stopped working.
 
 Born from a real household system run by someone who travels for work on
 multi-day trips. Sanitized and generalized; bring your own stack.
+
+**Start here, no signup:** run the [15-minute watchdog audit](CHECKLIST.md)
+on one check you already have, then run the [30-second demo](#run-it-first-no-account-30-seconds).
+If your system scores under 12/20, silence currently means “unknown,” not “fine.”
 
 ## The problem
 
@@ -113,7 +115,6 @@ MIT — see [LICENSE](LICENSE). Use it, fork it, ship it.
 ---
 
 *This spec is the free, open core of a larger build-it-yourself kit,
-[While You're Away](https://wyaaops.gumroad.com/l/while-youre-away) — the
-full blueprint, templates, and failure lessons from running this in a real
-household. Start with the free chapter:
-[The Watchdog That Doesn't Wake You](https://wyaaops.gumroad.com/l/watchdog-sampler).*
+While You're Away — the full blueprint, templates, and failure lessons from
+running this in a real household. Start with the free chapter:
+[The Watchdog That Doesn't Wake You](https://gum.co/u/nunxhexd).*
